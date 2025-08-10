@@ -1,0 +1,27 @@
+global:
+  # How long to wait to mark an alert as resolved after it stops firing
+  resolve_timeout: 5m
+
+route:
+  # The default receiver for all alerts
+  receiver: "web.hook"
+
+  # Optional: Grouping settings to avoid spam
+  group_by: ['alertname']
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 2m
+
+receivers:
+  - name: "web.hook"
+    # Webhook receiver for testing — replace with email, Slack, etc.
+    webhook_configs:
+      - url: "https://webhook.site/1588a198-ce59-4e89-9298-b65582aff468"
+
+# Optional: Inhibit lower severity alerts when higher severity alerts are active
+inhibit_rules:
+  - source_match:
+      severity: 'critical'
+    target_match:
+      severity: 'warning'
+    equal: ['alertname', 'dev', 'instance']

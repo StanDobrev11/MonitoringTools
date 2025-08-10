@@ -1,0 +1,48 @@
+# docker run --rm -d -p 9090:9090 --name prometheus --network prom-blackbox -v ${PWD}/prometheus/alert-blackbox-rules.yml:/etc/alert-blackbox-rules.yml -v ${PWD}/prometheus/prometheus.yml:/etc/prometheus.yml prom/prometheus --config.file=/etc/prometheus.yml
+# docker run --rm -d -p 9093:9093 --name alertmanager --network prom-blackbox -v ${PWD}/alertmanager/blackbox.yml:/etc/blackbox.yml quay.io/prometheus/alertmanager --config.file=/etc/blackbox.yml
+# docker run --rm -d -p 3030:3000 --name=grafana --network prom-blackbox  grafana/grafana
+# docker run --rm -d -p 9115:9115 --name blackbox-exporter --network prom-blackbox quay.io/prometheus/blackbox-exporter:latest
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+# Alertmanager configuration
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: 
+          - alertmanager:9093
+
+# Rule files for alerts
+rule_files:
+  - "/etc/alert-blackbox-rules.yml"
+
+scrape_configs:
+  # Scrape Prometheus itself
+  # - job_name: "prometheus"
+  #   static_configs:
+  #     - targets: ["localhost:9090"]
+
+  - job_name: blackbox
+    metrics_path: /probe
+    static_configs:
+      - targets: 
+        - https://softuni.org
+        - https://petpal.cloudmachine.uk
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox:9115  # Address of the Blackbox Exporter
+
+  # # Example: scrape a node exporter
+  # - job_name: "node"
+  #   static_configs:
+  #     - targets: ["node-exporter:9100"]
+
+  # # Example: scrape Grafana (for metrics about Grafana itself)
+  # - job_name: "grafana"
+  #   static_configs:
+  #     - targets: ["grafana:3000"]

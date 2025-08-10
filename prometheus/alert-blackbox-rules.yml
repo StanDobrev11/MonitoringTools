@@ -1,0 +1,31 @@
+groups:
+  - name: Connection was slow
+    rules:
+      - alert: SlowConnection
+        expr: probe_http_duration_seconds{phase = "connect"} > 0.00025
+        for: 2s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Connection to {{ $labels.instance }} is slow"
+          description: "The connection to the target {{ $labels.instance }} is slow."
+
+  - name: HTTP status check
+    rules:
+      - alert: HTTPStatusCodeNot200
+        expr: probe_http_status_code != 200
+        for: 10s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Non-200 HTTP status for {{ $labels.instance }}"
+          description: "The target {{ $labels.instance }} returned HTTP status {{ $value }} instead of 200."
+
+      # - alert: BlackboxHighLatency
+      #   expr: probe_duration_seconds > 1
+      #   for: 5m
+      #   labels:
+      #     severity: warning
+      #   annotations:
+      #     summary: "High latency detected by blackbox probe for {{ $labels.instance }}"
+      #     description: "The blackbox probe for {{ $labels.instance }} is experiencing high latency (>1s) for more than 5 minutes."

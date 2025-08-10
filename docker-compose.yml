@@ -1,0 +1,52 @@
+services:
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    command:
+      - --config.file=/etc/prometheus.yml
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus/alert-blackbox-rules.yml:/etc/alert-blackbox-rules.yml
+      - ./prometheus/prometheus.yml:/etc/prometheus.yml
+      - prometheus-data:/prometheus
+    restart: unless-stopped
+    depends_on:
+      - alertmanager
+      - blackbox
+
+  alertmanager:
+    image: quay.io/prometheus/alertmanager:latest
+    container_name: alertmanager
+    command:
+      - --config.file=/etc/blackbox.yml
+    ports:
+      - "9093:9093"
+    volumes:
+      - ./alertmanager/blackbox.yml:/etc/blackbox.yml
+    restart: unless-stopped
+
+  blackbox:
+    image: quay.io/prometheus/blackbox-exporter:latest
+    container_name: blackbox
+    ports:
+      - "9115:9115"
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    ports:
+      - "3030:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana  # persist Grafana data
+    restart: unless-stopped
+
+volumes:
+  grafana-data:
+  prometheus-data:
+
+# docker run --rm -d -p 9090:9090 --name prometheus --network prom-blackbox -v ${PWD}/prometheus/alert-blackbox-rules.yml:/etc/alert-blackbox-rules.yml -v ${PWD}/prometheus/prometheus.yml:/etc/prometheus.yml prom/prometheus --config.file=/etc/prometheus.yml
+# docker run --rm -d -p 9093:9093 --name alertmanager --network prom-blackbox -v ${PWD}/alertmanager/blackbox.yml:/etc/blackbox.yml quay.io/prometheus/alertmanager --config.file=/etc/blackbox.yml
+# docker run --rm -d -p 3030:3000 --name grafana --network prom-blackbox  grafana/grafana
+# docker run --rm -d -p 9115:9115 --name blackbox --network prom-blackbox quay.io/prometheus/blackbox-exporter:latest
